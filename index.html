@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SS2 Signal Stone – Mini Player</title>
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#000000" />
+  <style>
+    :root {
+      --cc-orange: #ff3c00;
+      --cc-bg-top: #111827;
+      --cc-bg-bottom: #020617;
+      --cc-panel: #020617;
+      --cc-border: #1f2937;
+      --cc-text-main: #e5e7eb;
+      --cc-text-soft: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 20%, var(--cc-bg-top) 0, var(--cc-bg-bottom) 65%);
+      color: var(--cc-text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid #020617;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: rgba(2, 6, 23, 0.96);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .hdr-title {
+      font-size: 0.9rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cc-text-soft);
+    }
+
+    .hdr-badge {
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--cc-orange);
+      background: rgba(15, 23, 42, 0.94);
+      white-space: nowrap;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0.75rem;
+    }
+
+    @media (min-width: 900px) {
+      main {
+        flex-direction: row;
+      }
+    }
+
+    .panel {
+      background: linear-gradient(145deg, #020617, #020617 40%, #000000 100%);
+      border-radius: 0.9rem;
+      border: 1px solid var(--cc-border);
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.75);
+      padding: 0.8rem;
+    }
+
+    .panel-left {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .panel-right {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel-header {
+      margin-bottom: 0.5rem;
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--cc-text-soft);
+    }
+
+    .panel-sub {
+      font-size: 0.72rem;
+      color: var(--cc-text-soft);
+      margin-top: 0.15rem;
+    }
+
+    .artifact-editor {
+      width: 100%;
+      min-height: 260px;
+      border-radius: 0.6rem;
+      border: 1px solid #111827;
+      background: radial-gradient(circle at top, #020617 0, #020617 40%, #020617 100%);
+      color: #e5e7eb;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", "Courier New", monospace;
+      font-size: 0.75rem;
+      line-height: 1.4;
+      padding: 0.8rem;
+      white-space: pre;
+      overflow: auto;
+      resize: vertical;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 0.35rem 0.95rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .btn-primary {
+      background: var(--cc-orange);
+      color: #0b1120;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--cc-text-soft);
+      border: 1px solid #1f2937;
+    }
+
+    .status {
+      margin-top: 0.4rem;
+      font-size: 0.7rem;
+      color: var(--cc-text-soft);
+    }
+
+    /* Mini player */
+    .player-card {
+      background: radial-gradient(circle at top left, #111827 0, #020617 60%);
+      border-radius: 1rem;
+      border: 1px solid #1f2937;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .player-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cc-text-soft);
+    }
+
+    .player-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .player-subtitle {
+      font-size: 0.78rem;
+      color: var(--cc-text-soft);
+    }
+
+    .track-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--cc-text-soft);
+    }
+
+    .track-name {
+      font-weight: 500;
+      color: var(--cc-text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+        "Courier New", monospace;
+      font-size: 0.76rem;
+      color: var(--cc-text-soft);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 28px;
+      background: transparent;
+      -webkit-appearance: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: var(--cc-orange);
+      margin-top: -5px;
+      box-shadow: 0 0 12px var(--cc-orange);
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      background: #374151;
+      border-radius: 999px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-top: 0.2rem;
+    }
+
+    .btn-round {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      color: var(--cc-text-main);
+    }
+
+    .btn-play {
+      width: 64px;
+      height: 64px;
+      background: var(--cc-orange);
+      color: #020617;
+      font-size: 1.5rem;
+      box-shadow: 0 0 25px rgba(251, 146, 60, 0.45);
+    }
+
+    .btn-wide {
+      border-radius: 999px;
+      padding-inline: 0.9rem;
+      background: transparent;
+      color: var(--cc-text-soft);
+      border: 1px dashed #374151;
+      font-size: 0.7rem;
+    }
+
+    .hint {
+      font-size: 0.7rem;
+      color: var(--cc-text-soft);
+      margin-top: 0.35rem;
+    }
+
+    footer {
+      padding: 0.55rem 0.9rem 0.8rem;
+      border-top: 1px solid #020617;
+      font-size: 0.7rem;
+      color: var(--cc-text-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hdr-title">CAVECODE MINI DISPLAY</div>
+    <div class="hdr-badge">Artifact: SS2 Signal Stone</div>
+  </header>
+
+  <main>
+    <!-- LEFT: CaveCode artifact -->
+    <section class="panel panel-left">
+      <div class="panel-header">
+        <div class="panel-title">CAVECODE ARTIFACT</div>
+        <div class="panel-sub">
+          Tune the knobs (TITLE_TEXT, SUBTITLE_TEXT, TRACK_LABEL, TRACK_URL, THEME_ORANGE_HEX,
+          BG_TOP_HEX, BG_BOTTOM_HEX), then apply.
+        </div>
+      </div>
+      <textarea id="cc-input" class="artifact-editor"></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="applyMiniCaveCode()">Apply CaveCode</button>
+        <button class="btn-ghost" onclick="resetMiniCaveCode()">Reset to Default</button>
+      </div>
+      <div id="cc-status" class="status"></div>
+    </section>
+
+    <!-- RIGHT: Mini player -->
+    <section class="panel panel-right">
+      <div class="player-card">
+        <div class="player-label">Mini Player</div>
+        <div id="mini-title" class="player-title">SS2 Signal Stone</div>
+        <div id="mini-subtitle" class="player-subtitle">
+          A CaveCode-native audio console.
+        </div>
+
+        <div class="track-row">
+          <div class="track-name" id="track-label">No track loaded</div>
+          <div id="track-source-tag">local / URL</div>
+        </div>
+
+        <div class="time-row">
+          <span id="time-current">0:00</span>
+          <input type="range" id="seek" value="0" min="0" max="100" step="0.1" />
+          <span id="time-total">0:00</span>
+        </div>
+
+        <div class="controls-row">
+          <button class="btn-round" id="btn-stop" onclick="stopPlayback()">■</button>
+          <button class="btn-play" id="btn-play" onclick="togglePlayback()">▶</button>
+          <button class="btn-round" id="btn-mute" onclick="toggleMute()">🔈</button>
+          <button class="btn-wide" onclick="fileInput.click()">Load Audio</button>
+        </div>
+
+        <div class="hint" id="mini-hint">
+          Hint: leave TRACK_URL empty to use your own audio file. The label and colors come from the
+          artifact.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="mini-footer">Forged as a CaveCode-native SS2 mini player.</span>
+    <span>Mini Renderer v0.1</span>
+  </footer>
+
+  <!-- Hidden audio + file input -->
+  <audio id="mini-audio"></audio>
+  <input type="file" id="file-input" accept="audio/*" style="display:none" />
+
+  <script>
+    // ======== CAVECODE ARTIFACT TEXT ===================================
+    const defaultMiniArtifact = `
+███████████████████████████████████████████
+█ CAVECODE ARTIFACT — SS2 MINI PLAYER (v1.0)
+███████████████████████████████████████████
+
+================================================
+🪨 BLOCK 1 — SHELL
+================================================
+Title: SS2 Signal Stone — Mini Player
+Short Description:
+  A from-scratch, CaveCode-native SS2 console. No legacy code, just this
+  artifact and a renderer.
+
+Goal:
+  Show the smallest useful SS2-style player that
