@@ -394,4 +394,265 @@ Short Description:
   artifact and a renderer.
 
 Goal:
-  Show the smallest useful SS2-style player that
+  Show the smallest useful SS2-style player that is entirely tuned from
+  CaveCode knobs.
+
+(LOCKED SHELL — edit words freely; keep the block layout.)
+
+================================================
+🎮 BLOCK 2 — BEHAVIOR SUMMARY
+================================================
+On Load:
+  - Use TITLE_TEXT and SUBTITLE_TEXT for the header.
+  - Use TRACK_LABEL for the "current track" line.
+  - Use THEME_ORANGE_HEX for the accent color.
+  - Use BG_TOP_HEX and BG_BOTTOM_HEX for the radial background.
+  - If TRACK_URL is set, pre-wire the player to that remote audio.
+
+On Input:
+  - When human edits this artifact and hits "Apply CaveCode":
+      - Reapply all the knobs above without reloading the page.
+      - Keep current playback position when possible.
+
+================================================
+🖍️ BLOCK 3 — TUNING KNOBS
+================================================
+TITLE_TEXT:        "SS2 Signal Stone"
+SUBTITLE_TEXT:     "A CaveCode-native audio console."
+TRACK_LABEL:       "Demo Track"
+TRACK_URL:         ""
+
+THEME_ORANGE_HEX:  "#FF3C00"
+BG_TOP_HEX:        "#4a2c00"
+BG_BOTTOM_HEX:     "#000000"
+
+FOOTER_TEXT:       "Forged as a CaveCode-native SS2 mini player."
+
+# Notes:
+# - Leave TRACK_URL empty to rely on local file upload.
+# - When TRACK_URL is set, the mini player will pre-load that stream.
+# - You can use this artifact as the public "plaque" beside the mini app.
+
+================================================
+🌐 BLOCK 4 — PUBLIC TEXT
+================================================
+DISPLAY_TAGLINE:   "SS2 Mini Player: driven entirely by CaveCode."
+
+================================================
+🖍️ BLOCK 5 — HUMAN NOTES
+================================================
+# This artifact is where humans talk about how this mini console works.
+# The JavaScript below is the current renderer for this artifact.
+# Future renderers could read the same CaveCode and build different UIs.
+`;
+
+    const ccInput = document.getElementById("cc-input");
+    const ccStatus = document.getElementById("cc-status");
+
+    const cfg = {
+      titleText: "SS2 Signal Stone",
+      subtitleText: "A CaveCode-native audio console.",
+      trackLabel: "Demo Track",
+      trackUrl: "",
+      orangeHex: "#FF3C00",
+      bgTop: "#4a2c00",
+      bgBottom: "#000000",
+      footerText: "Forged as a CaveCode-native SS2 mini player.",
+      displayTagline: "SS2 Mini Player: driven entirely by CaveCode."
+    };
+
+    function extractValue(line) {
+      const idx = line.indexOf(":");
+      if (idx === -1) return null;
+      let value = line.slice(idx + 1).trim();
+      if (
+        (value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'"))
+      ) {
+        value = value.slice(1, -1);
+      }
+      return value;
+    }
+
+    function parseMiniConfig(text) {
+      const out = { ...cfg };
+      const lines = text.split("\n");
+      for (let raw of lines) {
+        const line = raw.trim();
+        if (line.startsWith("TITLE_TEXT")) {
+          const v = extractValue(line);
+          if (v) out.titleText = v;
+        } else if (line.startsWith("SUBTITLE_TEXT")) {
+          const v = extractValue(line);
+          if (v) out.subtitleText = v;
+        } else if (line.startsWith("TRACK_LABEL")) {
+          const v = extractValue(line);
+          if (v) out.trackLabel = v;
+        } else if (line.startsWith("TRACK_URL")) {
+          const v = extractValue(line);
+          if (v !== null) out.trackUrl = v;
+        } else if (line.startsWith("THEME_ORANGE_HEX")) {
+          const v = extractValue(line);
+          if (v) out.orangeHex = v;
+        } else if (line.startsWith("BG_TOP_HEX")) {
+          const v = extractValue(line);
+          if (v) out.bgTop = v;
+        } else if (line.startsWith("BG_BOTTOM_HEX")) {
+          const v = extractValue(line);
+          if (v) out.bgBottom = v;
+        } else if (line.startsWith("FOOTER_TEXT")) {
+          const v = extractValue(line);
+          if (v) out.footerText = v;
+        } else if (line.startsWith("DISPLAY_TAGLINE")) {
+          const v = extractValue(line);
+          if (v) out.displayTagline = v;
+        }
+      }
+      return out;
+    }
+
+    let activeCfg = { ...cfg };
+
+    function applyMiniCaveCode() {
+      const raw = ccInput.value;
+      activeCfg = parseMiniConfig(raw);
+
+      // Apply theme
+      document.documentElement.style.setProperty("--cc-orange", activeCfg.orangeHex);
+      document.documentElement.style.setProperty("--cc-bg-top", activeCfg.bgTop);
+      document.documentElement.style.setProperty("--cc-bg-bottom", activeCfg.bgBottom);
+
+      // Apply text
+      document.title = activeCfg.titleText;
+      document.getElementById("mini-title").textContent = activeCfg.titleText;
+      document.getElementById("mini-subtitle").textContent = activeCfg.subtitleText;
+      document.getElementById("track-label").textContent =
+        currentTrackName || activeCfg.trackLabel;
+      document.getElementById("mini-footer").textContent = activeCfg.footerText;
+      document.getElementById("track-source-tag").textContent = activeCfg.trackUrl
+        ? "remote URL"
+        : trackFromFile
+        ? "local file"
+        : "idle";
+
+      // If a TRACK_URL is set, wire it in (but don't auto-play)
+      if (activeCfg.trackUrl && activeCfg.trackUrl.trim() !== "") {
+        audio.src = activeCfg.trackUrl.trim();
+        currentTrackName = activeCfg.trackLabel || "Remote Track";
+        trackFromFile = false;
+        document.getElementById("track-label").textContent = currentTrackName;
+      }
+
+      ccStatus.textContent = "Applied CaveCode to SS2 mini player.";
+    }
+
+    function resetMiniCaveCode() {
+      ccInput.value = defaultMiniArtifact.trimStart();
+      applyMiniCaveCode();
+      ccStatus.textContent = "Reset to canonical SS2 mini artifact.";
+    }
+
+    // ======== MINI PLAYER ENGINE =======================================
+    const audio = document.getElementById("mini-audio");
+    const fileInput = document.getElementById("file-input");
+    const seek = document.getElementById("seek");
+    const timeCurrent = document.getElementById("time-current");
+    const timeTotal = document.getElementById("time-total");
+    const btnPlay = document.getElementById("btn-play");
+    const btnMute = document.getElementById("btn-mute");
+
+    let isPlaying = false;
+    let trackFromFile = false;
+    let currentTrackName = "";
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      audio.src = url;
+      currentTrackName = file.name;
+      trackFromFile = true;
+      document.getElementById("track-label").textContent = currentTrackName;
+      document.getElementById("track-source-tag").textContent = "local file";
+      // Don't auto-play; wait for user gesture
+    });
+
+    function togglePlayback() {
+      if (!audio.src) {
+        // If there is a configured URL, load it; otherwise nudge human to pick file
+        if (activeCfg.trackUrl && activeCfg.trackUrl.trim() !== "") {
+          audio.src = activeCfg.trackUrl.trim();
+          currentTrackName = activeCfg.trackLabel || "Remote Track";
+          document.getElementById("track-label").textContent = currentTrackName;
+          document.getElementById("track-source-tag").textContent = "remote URL";
+        } else {
+          fileInput.click();
+          return;
+        }
+      }
+
+      if (audio.paused) {
+        audio
+          .play()
+          .then(() => {
+            isPlaying = true;
+            btnPlay.textContent = "⏸";
+          })
+          .catch(console.error);
+      } else {
+        audio.pause();
+        isPlaying = false;
+        btnPlay.textContent = "▶";
+      }
+    }
+
+    function stopPlayback() {
+      audio.pause();
+      audio.currentTime = 0;
+      isPlaying = false;
+      btnPlay.textContent = "▶";
+    }
+
+    function toggleMute() {
+      audio.muted = !audio.muted;
+      btnMute.textContent = audio.muted ? "🔇" : "🔈";
+    }
+
+    audio.addEventListener("timeupdate", () => {
+      if (!audio.duration || isNaN(audio.duration)) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      seek.value = pct;
+
+      const cur = formatTime(audio.currentTime);
+      const tot = formatTime(audio.duration);
+      timeCurrent.textContent = cur;
+      timeTotal.textContent = tot;
+    });
+
+    audio.addEventListener("ended", () => {
+      isPlaying = false;
+      btnPlay.textContent = "▶";
+      seek.value = 0;
+      timeCurrent.textContent = "0:00";
+    });
+
+    seek.addEventListener("input", (e) => {
+      if (!audio.duration || isNaN(audio.duration)) return;
+      const pct = parseFloat(e.target.value) || 0;
+      audio.currentTime = (pct / 100) * audio.duration;
+    });
+
+    function formatTime(sec) {
+      const s = Math.floor(sec % 60);
+      const m = Math.floor(sec / 60);
+      return m + ":" + (s < 10 ? "0" + s : s);
+    }
+
+    // ======== BOOT ============================================
+    window.addEventListener("load", () => {
+      ccInput.value = defaultMiniArtifact.trimStart();
+      applyMiniCaveCode();
+    });
+  </script>
+</body>
+</html>
